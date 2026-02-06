@@ -35,6 +35,7 @@ class Tensor(np.ndarray):
         self.to             = getattr(obj, 'to',            lambda x: obj)
         self.grad           = getattr(obj, 'grad',          None)
         self.requires_grad  = getattr(obj, 'requires_grad', None)
+        self.name           = getattr(obj, 'name', None)
 
     def get_name(self) -> str:
         return self.name if self.name else self.__class__.__name__

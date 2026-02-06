@@ -45,12 +45,15 @@ def update_metric_dict(super_dict: dict, sub_dict: dict):
 
 class Model(Diffable):
 
-    def __init__(self, layers: list[Diffable]):
+    def __init__(self, *args):
         """
         Initialize all trainable parameters and take layers as inputs
         """
         # Initialize all trainable parameters
-        self.layers = layers
+        if len(args) == 1 and isinstance(args[0], list):
+            self.layers = args[0]
+        else:
+            self.layers = list(args)
 
     def __call__(self, *args, **kwargs):
         """
@@ -123,7 +126,7 @@ class Model(Diffable):
         """
         raise NotImplementedError("batch_step method must be implemented in child class")
 
-class SequentialModel(Model):
+class Sequential(Model):
     def forward(self, inputs: Tensor) -> Tensor:
         """
         Forward pass in sequential model. 

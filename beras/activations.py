@@ -16,7 +16,8 @@ class LeakyReLU(Activation):
 
     ## TODO: Implement for default intermediate activation.
 
-    def __init__(self, alpha=0.3):
+    def __init__(self, alpha: float = 0.3, **kwargs) -> None:
+        super().__init__(**kwargs)
         self.alpha = alpha
 
     def forward(self, x) -> Tensor:
@@ -36,8 +37,8 @@ class LeakyReLU(Activation):
 
 class ReLU(LeakyReLU):
     ## GIVEN: Just shows that relu is a degenerate case of the LeakyReLU
-    def __init__(self):
-        super().__init__(alpha=0)
+    def __init__(self, **kwargs) -> None:
+        super().__init__(alpha=0, **kwargs)
 
 
 ################################################################################

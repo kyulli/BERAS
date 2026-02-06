@@ -5,17 +5,17 @@ import wandb
 from preprocess import load_and_preprocess_data
 from visualize import visualize_predictions
 
-from beras import Tensor
-from beras import Linear
-from beras import ReLU, LeakyReLU, Softmax
-from beras import CategoricalCrossEntropy, MeanSquaredError
-from beras import CategoricalAccuracy
-from beras import OneHotEncoder
-from beras import BasicOptimizer, RMSProp, Adam
-from beras import Model, SequentialModel
+from beras.core import Tensor
+from beras.layers import Linear
+from beras.activations import ReLU, LeakyReLU, Softmax
+from beras.losses import CategoricalCrossEntropy, MeanSquaredError
+from beras.metrics import CategoricalAccuracy
+from beras.onehot import OneHotEncoder
+from beras.optimizers import BasicOptimizer, RMSProp, Adam
+from beras.model import Model, Sequential
 
 def get_model():
-    model = SequentialModel(
+    model = Sequential(
         # Add in your layers here as elements of the list!
         # e.g. Dense(10, 10),
     )
