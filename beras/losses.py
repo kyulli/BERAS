@@ -14,10 +14,20 @@ class Loss(Diffable):
 
 class MeanSquaredError(Loss):
     def forward(self, y_pred: Tensor, y_true: Tensor) -> Tensor:
-        return NotImplementedError
+        sq = (y_pred - y_true)**2
+        per_sample_mse = np.mean(sq, axis=1)
+        mse = np.mean(per_sample_mse)
+        return Tensor(mse)
+
 
     def get_input_gradients(self) -> list[Tensor]:
-        return NotImplementedError
+        y_pred, y_true = self.inputs
+        B, D = y_pred.shape
+
+        grad_y_pred = (2.0 / (B*D)) * (y_pred - y_true)
+        grad_y_true = (-2.0 / (B*D)) * (y_pred - y_true)
+
+        return [Tensor(grad_y_pred), Tensor(grad_y_true)]
 
 class CategoricalCrossEntropy(Loss):
     def __init__(self, epsilon: float = 1e-12, **kwargs) -> None:
@@ -31,8 +41,16 @@ class CategoricalCrossEntropy(Loss):
         clipping the values of y_pred to be between eps, 1-eps 
         (see np.clip)
         """
-        return NotImplementedError
+        self.y_pred_clipped = np.clip(y_pred, self.epsilon, 1-self.epsilon)
+        loss = -np.sum(y_true * np.log(self.y_pred_clipped) , axis=1)
+        return Tensor(np.mean(loss))
 
     def get_input_gradients(self) -> List[Tensor]:
         """Categorical cross entropy input gradient method!"""
-        return NotImplementedError
+        y_pred, y_true = self.inputs
+        B = y_pred.shape[0]
+
+        grad_y_pred = -(y_true / y_pred) / B
+        grad_y_true = -np.log(y_pred) / B
+        
+        return [Tensor(grad_y_pred), Tensor(grad_y_true)]

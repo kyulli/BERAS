@@ -59,12 +59,12 @@ if __name__ == '__main__':
     # ------Preprocess Tests------
 
     ### Preprocess shapes ###
-    # test_preprocess_shapes()
+    test_preprocess_shapes()
 
     ### Preprocess values ###
-    # test_preprocess_values()
+    test_preprocess_values()
 
     # ------OHE Tests------
 
     ### OHE validity ###
-    # test_ohe_validity()
+    test_ohe_validity()

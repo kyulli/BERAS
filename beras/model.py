@@ -69,7 +69,11 @@ class Model(Diffable):
         """
         Return the weights of the model by iterating through the layers
         """
-        return NotImplementedError
+        parameters = []
+        for layer in self.layers:
+            if hasattr(layer, 'parameters'):
+                parameters.extend(layer.parameters)
+        return parameters
 
     def compile(self, optimizer: Diffable, loss_fn: Diffable, acc_fn: Callable):
         """
@@ -88,7 +92,28 @@ class Model(Diffable):
         Trains the model by iterating over the input dataset in batches and feeding input batches
         into the batch_step method with training. At the end, the metrics are returned.
         """
-        return NotImplementedError
+        metrics = defaultdict(list)
+        num_samples = x.shape[0]
+        num_batches = num_samples // batch_size
+
+        for epoch in range(epochs):
+            epoch_stat = defaultdict(list)
+
+            for b in range(num_batches):
+                x_batch = x[b*batch_size:(b+1)*batch_size]
+                y_batch = y[b*batch_size:(b+1)*batch_size]
+
+                sub_stat = self.batch_step(x_batch, y_batch, training=True)
+
+                print_stats(sub_stat, batch_num=b, num_batches=num_batches, epoch=epoch)
+
+                for k, v in sub_stat.items():
+                    epoch_stat[k].append(v)
+                
+            update_metric_dict(metrics, epoch_stat)
+            print_stats(epoch_stat, epoch=epoch,avg=True)
+        
+        return metrics
 
     def evaluate(self, 
                  x: Tensor, y: Union[Tensor, np.ndarray], 
@@ -102,8 +127,33 @@ class Model(Diffable):
         NOTE: This method is almost identical to fit (think about how training and testing differ --
         the core logic should be the same)
         """
-        return NotImplementedError
+        metrics = defaultdict(list)
+        preds = []
 
+        num_samples = x.shape[0]
+        num_batches = num_samples // batch_size
+
+        for b in range(num_batches):
+            x_batch = x[b*batch_size:(b+1)*batch_size]
+            y_batch = y[b*batch_size:(b+1)*batch_size]
+
+            prediction = self.forward(x_batch)
+            loss = self.compiled_loss(prediction, y_batch)
+            acc = self.compiled_acc(prediction, y_batch)
+
+            metrics["loss"].append(float(loss))
+            metrics["acc"].append(float(acc))
+
+            preds.append(np.array(prediction))
+
+        final_metrics = {
+            k: float(np.mean(v)) for k, v in metrics.items()
+        }
+
+        predictions = np.concatenate(preds, axis=0)
+
+        return final_metrics, predictions
+    
     def get_input_gradients(self) -> list[Tensor]:
         return super().get_input_gradients()
 
@@ -133,7 +183,11 @@ class Sequential(Model):
         It's helpful to note that layers are initialized in beras.Model, and
         you can refer to them with self.layers. You can call a layer by doing var = layer(input).
         """
-        return NotImplementedError
+        x = inputs
+        for layer in self.layers:
+            pred = layer(x)
+            x = pred 
+        return x
 
     def batch_step(self, x: Tensor, y: Tensor, training: bool = True) -> dict[str, float]:
         """
@@ -142,8 +196,14 @@ class Sequential(Model):
         """
         ## TODO: Compute loss and accuracy for a batch. Return as a dictionary
         ## If training, then also update the gradients according to the optimizer
-    
+
+        prediction = self.forward(x)
+        loss = self.compiled_loss(prediction, y)
+        acc = self.compiled_acc(prediction, y)
+
         if training:
-            return {"loss": ???, "acc": ???}
-        else:
-            return {"loss": ???, "acc": ???}, predictions
+            self.optimizer.zero_grad()
+            loss.backward()
+            self.optimizer.step()
+        
+        return {"loss": float(loss), "acc": float(acc)}

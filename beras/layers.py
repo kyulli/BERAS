@@ -20,14 +20,26 @@ class Linear(Diffable):
         """
         Forward pass for a dense layer! Refer to lecture slides for how this is computed.
         """
-        return NotImplementedError
+        return x @ self.w + self.b
 
     def get_input_gradients(self) -> list[Tensor]:
-        return NotImplementedError
+        x = self.inputs[0]
+        batch_size = x.shape[0]
+
+        grad_x = np.repeat(self.w[None, :, :], batch_size, axis=0) #(batch, in_dim, out_dim)
+
+        return [Tensor(grad_x)]
 
     def get_weight_gradients(self) -> list[Tensor]:
-        return NotImplementedError
+        x = self.inputs[0]
+        batch_size = x.shape[0]
+        grad_w = Tensor(np.zeros((batch_size, self.w.shape[0], self.w.shape[1])))
+        for i in range(batch_size):
+            grad_w[i] = x[i][:,None]
+        grad_b = Tensor(np.ones((batch_size, self.b.shape[0])))
 
+        return [grad_w, grad_b]
+ 
     @staticmethod
     def _initialize_weight(initializer, input_size, output_size) -> tuple[Tensor, Tensor]:
         """
@@ -55,5 +67,26 @@ class Linear(Diffable):
             "kaiming",
         ), f"Unknown dense weight initialization strategy '{initializer}' requested"
 
-        raise NotImplementedError
-        return None, None
+        if initializer == "zero":
+            w = Tensor(np.zeros((input_size, output_size)))
+            b = Tensor(np.zeros((output_size,)))
+
+        elif initializer == "normal":
+            w = Tensor(np.random.randn(input_size, output_size))
+            b = Tensor(np.zeros((output_size,)))
+
+        elif initializer == "xavier":
+            std = np.sqrt(2.0 / (input_size + output_size))
+            w = Tensor(np.random.randn(input_size, output_size) * std)
+            b = Tensor(np.zeros((output_size,)))
+
+        elif initializer == "kaiming":
+            std = np.sqrt(2.0 / input_size)
+            w = Tensor(np.random.randn(input_size, output_size) * std)
+            b = Tensor(np.zeros((output_size,)))
+
+        else:
+            raise ValueError(f"Unknown initializer {initializer}")
+
+        return w, b
+        

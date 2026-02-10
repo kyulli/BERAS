@@ -20,7 +20,7 @@ class Tensor(np.ndarray):
             return input_array
         
         # Task 1: input the data to construct the object. 
-        obj = np.asarray(a=???).view(type=cls)
+        obj = np.asarray(a=input_array).view(type=cls)
         obj.backward = lambda x: None   ## Backward starts as None, gets assigned later
         obj.grad = None                 ## Gradient starts as None, gets computed later
         obj.requires_grad = True        ## By default, we'll want to compute gradient for new tensors
@@ -115,22 +115,23 @@ class Weighted(ABC):
     @property
     def trainable_variables(self) -> list[Tensor]:
         """Collects all trainable variables in the module"""
-        return NotImplementedError
+        return [param for param in self.parameters if param.requires_grad]
 
     @property
     def non_trainable_variables(self) -> list[Tensor]:
         """Collects all non-trainable variables in the module"""
-        return NotImplementedError
+        return [param for param in self.parameters if not param.requires_grad]
 
     @property
     def trainable(self) -> bool:
         """Returns true if any of the weights are trainable"""
-        return NotImplementedError
+        return any(param.requires_grad for param in self.parameters)
 
     @trainable.setter
     def trainable(self, trainable: bool):
         """Sets the trainable status of all weights to trainable"""
-        pass 
+        for param in self.parameters:
+            param.requires_grad = trainable 
 
 
 class Diffable(Callable, Weighted, ABC):
@@ -319,4 +320,21 @@ class Diffable(Callable, Weighted, ABC):
 
         if Tensor.debug_print: print(f"Backwards on {self}")
         
-        raise NotImplementedError
+
+        if self.trainable:
+            grad_w = self.compose_weight_gradients(grad)
+            
+            for param, g in zip(self.parameters, grad_w):
+                if not param.requires_grad:
+                    continue
+
+                if param.grad is None:
+                    param.grad = g
+                else:
+                    param.grad += g
+
+        inputs_grad = self.compose_input_gradients(grad)
+
+        for inp, g in zip(self.inputs, inputs_grad):
+            if isinstance(inp, Tensor) and inp.requires_grad:
+                inp.backward([g])

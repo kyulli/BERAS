@@ -22,7 +22,8 @@ class LeakyReLU(Activation):
 
     def forward(self, x) -> Tensor:
         """Leaky ReLu forward propagation!"""
-        return NotImplementedError
+        # x > 0 --> x; x<=0, alpha*x
+        return Tensor(np.where(x>0, x, self.alpha*x))
 
     def get_input_gradients(self) -> list[Tensor]:
         """
@@ -30,7 +31,9 @@ class LeakyReLU(Activation):
         To see what methods/variables you have access to, refer to the cheat sheet.
         Hint: Make sure not to mutate any instance variables. Return a new list[tensor(s)]
         """
-        raise NotImplementedError
+        x = self.inputs[0]
+        grad = np.where(x>0, 1.0, self.alpha)
+        return [Tensor(grad)]
 
     def compose_input_gradients(self, J):
         return self.get_input_gradients()[0] * J
@@ -49,14 +52,17 @@ class Sigmoid(Activation):
     ## TODO: Implement for default output activation to bind output to 0-1
     
     def forward(self, x) -> Tensor:
-        raise NotImplementedError
+        return Tensor(1.0 / (1.0 + np.exp(-x)))
 
     def get_input_gradients(self) -> list[Tensor]:
         """
         To see what methods/variables you have access to, refer to the cheat sheet.
         Hint: Make sure not to mutate any instance variables. Return a new list[tensor(s)]
         """
-        raise NotImplementedError
+        y = self.outputs[0]
+        grad = y * (1-y)
+        return [Tensor(grad)]
+
 
     def compose_input_gradients(self, J):
         return self.get_input_gradients()[0] * J
@@ -75,7 +81,10 @@ class Softmax(Activation):
 
         ## HINT: Use stable softmax, which subtracts maximum from
         ## all entries to prevent overflow/underflow issues
-        raise NotImplementedError
+        shiftx = x - np.max(x, axis=1,keepdims=True)
+        exps = np.exp(shiftx)
+        outs = exps / np.sum(exps, axis=1, keepdims=True)
+        return Tensor(outs)
 
     def get_input_gradients(self):
         """Softmax input gradients!"""
@@ -84,4 +93,8 @@ class Softmax(Activation):
         grad = np.zeros(shape=(bn, n, n), dtype=x.dtype)
         
         # TODO: Implement softmax gradient
-        raise NotImplementedError
+        for b in range(bn):
+            yb = y[b]
+            grad[b] = np.diag(yb) - np.outer(yb, yb)
+
+        return Tensor(grad)

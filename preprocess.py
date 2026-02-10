@@ -14,6 +14,17 @@ def load_and_preprocess_data() -> tuple[Tensor, Tensor, Tensor, Tensor]:
     ## TODO: Flatten (reshape) and normalize the inputs to have values between 0.0 and 1.0
     ## Hint: train and test inputs are numpy arrays so you can use np methods on them!
 
+    train_inputs = train_inputs / 255
+    train_inputs = train_inputs.reshape(train_inputs.shape[0], -1)
+
+    test_inputs = test_inputs / 255
+    test_inputs = test_inputs.reshape(test_inputs.shape[0], -1)
+
 
     ## TODO: Convert all of the data into Tensors (constructor in core.py)
+    train_inputs = Tensor(train_inputs)
+    train_labels = Tensor(train_labels)
+    test_inputs = Tensor(test_inputs)
+    test_labels = Tensor(test_labels)
 
+    return train_inputs, train_labels, test_inputs, test_labels
