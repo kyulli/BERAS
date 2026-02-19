@@ -19,12 +19,13 @@ def get_model():
         Linear(784, 128, initializer="kaiming"),
         ReLU(),
         Linear(128, 10, initializer="kaiming"),
+        Softmax()
     )
     return model
 
 def get_optimizer(model: Model):
     # choose an optimizer, initialize it and return it!
-    return Adam(lr=1e-3)
+    return Adam(model.parameters, learning_rate=1e-3)
 
 def get_loss_fn():
     # choose a loss function, initialize it and return it!
@@ -46,14 +47,18 @@ if __name__ == '__main__':
     # 1. Create a SequentialModel using get_model
     model = get_model()
     # 2. Compile the model with optimizer, loss function, and accuracy metric
-    optimizer = get_optimizer
-    loss_fn = get_loss_fn
-    acc_fn = get_acc_fn
+    optimizer = get_optimizer(model)
+    loss_fn = get_loss_fn()
+    acc_fn = get_acc_fn()
 
     model.compile(optimizer, loss_fn, acc_fn)
+
     # 3. Load and preprocess the data
     from preprocess import load_and_preprocess_data
     x_train, y_train, x_test, y_test = load_and_preprocess_data()
+    encoder = OneHotEncoder()
+    y_train = encoder(y_train)
+    y_test = encoder(y_test)
 
     # 4. Train the model
     model.fit(x_train,y_train,epochs=10,batch_size=64, wandb_run=run)

@@ -23,23 +23,22 @@ class Linear(Diffable):
         return x @ self.w + self.b
 
     def get_input_gradients(self) -> list[Tensor]:
-        x = self.inputs[0]
-        batch_size = x.shape[0]
-
-        grad_x = np.repeat(self.w[None, :, :], batch_size, axis=0) #(batch, in_dim, out_dim)
-
-        return [Tensor(grad_x)]
+        return [self.w]
 
     def get_weight_gradients(self) -> list[Tensor]:
-        x = self.inputs[0]
-        batch_size = x.shape[0]
-        grad_w = Tensor(np.zeros((batch_size, self.w.shape[0], self.w.shape[1])))
-        for i in range(batch_size):
-            grad_w[i] = x[i][:,None]
-        grad_b = Tensor(np.ones((batch_size, self.b.shape[0])))
+        x = self.inputs[0]   # (B, in)
+        B, in_dim = x.shape
+        out_dim = self.w.shape[1]
 
-        return [grad_w, grad_b]
- 
+        grad_w = np.zeros((B, in_dim, out_dim))
+
+        for b in range(B):
+            grad_w[b] = np.outer(x[b], np.ones(out_dim))
+
+        grad_b = np.ones((B, out_dim))
+
+        return [Tensor(grad_w), Tensor(grad_b)]
+    
     @staticmethod
     def _initialize_weight(initializer, input_size, output_size) -> tuple[Tensor, Tensor]:
         """

@@ -88,13 +88,15 @@ class Softmax(Activation):
 
     def get_input_gradients(self):
         """Softmax input gradients!"""
-        x, y = self.inputs + self.outputs
-        bn, n = x.shape
-        grad = np.zeros(shape=(bn, n, n), dtype=x.dtype)
-        
-        # TODO: Implement softmax gradient
-        for b in range(bn):
-            yb = y[b]
-            grad[b] = np.diag(yb) - np.outer(yb, yb)
+        s = self.outputs[0]          # (B, C)
+        B, C = s.shape
 
-        return Tensor(grad)
+        grad = np.zeros((B, C, C))
+
+        for b in range(B):
+            outer = np.outer(s[b], s[b])
+            jac = -outer
+            np.fill_diagonal(jac, s[b] * (1 - s[b]))
+            grad[b] = jac
+
+        return [Tensor(grad)]
